@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Sistema Biblioteca - Auditoría de Sistemas
 
 ## Descripción
@@ -78,3 +79,6 @@ Contraseña: 764836
 ## Licencia
 
 MIT.
+=======
+# thot
+>>>>>>> e398d8f360fdd2e3679b52af86f112520634db91
