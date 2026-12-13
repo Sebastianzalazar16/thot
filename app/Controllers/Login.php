@@ -6,12 +6,12 @@ use App\Models\UsuarioModel;
 
 class Login extends BaseController
 {
-public function index()
+    public function index()
     {
-    return view('login/index');
+        return view('login/index');
     }
 
-public function validar()
+    public function validar()
     {
         $usuarioModel = new UsuarioModel();
 
@@ -22,28 +22,31 @@ public function validar()
                     ->where('usuario', $usuario)
                     ->first();
 
-        if ($datos && $datos['password'] == $password) {
+        if ($datos && password_verify($password, $datos['password'])) {
+
+            session()->regenerate();   
 
             session()->set([
-                 'id_usuario' => $datos['id'],
-                 'usuario' => $datos['usuario'],
-                  'nombre' => $datos['nombre'],
-                  'logueado' => true
-        ]);
+                'id_usuario' => $datos['id'],
+                'usuario' => $datos['usuario'],
+                'nombre' => $datos['nombre'],
+                'rol' => $datos['rol'],
+                'logueado' => true
+            ]);
 
 
-            return redirect()->to('/libros');
+             return redirect()->to('/libros');
         }
 
-        return redirect()->to('/');
+        return redirect()->to('/')->with('error', 'Usuario o contraseña incorrectos');
     }
 
 
-public function logout()
-{
-    session()->destroy();
+    public function logout()
+    {
+        session()->destroy();
 
-    return redirect()->to('/');
-}
+        return redirect()->to('/');
+    }
 
 }

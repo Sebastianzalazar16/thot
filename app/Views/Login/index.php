@@ -25,13 +25,13 @@
 
                 <div class="card-header bg-dark text-white text-center">
 
-                    <h3>Biblioteca</h3>
+                    <h3>Thot</h3>
 
                 </div>
 
                 <div class="card-body">
 
-                    <form action="/login" method="post">
+                    <form action="<?= site_url('login') ?>" method="post">
 
                         <div class="mb-3">
 
