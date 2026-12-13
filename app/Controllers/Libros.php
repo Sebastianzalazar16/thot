@@ -226,6 +226,79 @@ $db->transCommit();
     return redirect()->to(site_url('libros'))->with('success', 'Libro eliminado correctamente.');
 }
 
+public function eliminados()
+{
+    $libroModel = new LibroModel();
+
+    // Busqueda de libros que tienen fecha de eliminación.
+    $datos['libros'] = $libroModel
+        ->where('deleted_at IS NOT NULL')
+        ->findAll();
+
+    return view('libros/eliminados', $datos);
+}
+
+public function restaurar($id)
+{
+    $libroModel = new LibroModel();
+    $historialModel = new \App\Models\HistorialCambiosModel();
+
+    // Buscamos el libro y comprobamos que esté eliminado.
+    $libro = $libroModel->find($id);
+
+    if (!$libro || $libro['deleted_at'] === null) {
+        return redirect()->to(site_url('libros/eliminados'))
+            ->with('error', 'Libro eliminado no encontrado.');
+    }
+
+    // Guardamos los datos del libro para registrar la recuperación.
+    $snapshot = [
+        'titulo' => $libro['titulo'],
+        'autor' => $libro['autor'],
+        'editorial' => $libro['editorial'],
+        'anio' => $libro['anio'],
+        'isbn' => $libro['isbn']
+    ];
+
+    $db = \Config\Database::connect();
+    $db->transBegin();
+
+    // La recuperación consiste en quitar la fecha de eliminación.
+    $resultado = $libroModel->update($id, [
+        'deleted_at' => null
+    ]);
+
+    if ($resultado === false) {
+        $db->transRollback();
+
+        return redirect()->back()
+            ->with('error', 'No se pudo recuperar el libro.');
+    }
+
+    // Registramos la recuperación en el historial.
+    $resultadoHistorial = $historialModel->insert([
+        'usuario_id' => session()->get('id_usuario'),
+        'libro_id' => $id,
+        'accion' => 'RESTORE',
+        'datos_anteriores' => null,
+        'datos_nuevos' => json_encode($snapshot, JSON_UNESCAPED_UNICODE),
+        'hash_anterior' => null,
+        'hash_nuevo' => $libro['hash_integridad']
+    ]);
+
+    if ($resultadoHistorial === false) {
+        $db->transRollback();
+
+        return redirect()->back()
+            ->with('error', 'No se pudo registrar la recuperación.');
+    }
+
+    $db->transCommit();
+
+    return redirect()->to(site_url('libros/eliminados'))
+        ->with('success', 'Libro recuperado correctamente.');
+}
+
 private function registrarHistorial($registroId, $accion, $hashAnterior = null, $hashNuevo = null)
 {
 
