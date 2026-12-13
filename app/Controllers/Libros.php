@@ -180,21 +180,50 @@ $db->transCommit();
 public function eliminar($id)
 {
     $libroModel = new LibroModel();
-
+    $historialModel = new \App\Models\HistorialCambiosModel();
+    //busqueda del libro a eliminar
     $libro = $libroModel->find($id);
 
-    $libroModel->update($id, [
-        'deleted_at' => date('Y-m-d H:i:s')
-    ]);
+    if (!$libro) {
+        return redirect()->to(site_url('libros'))->with('error', 'Libro no encontrado.');
+    }
 
-    $this->registrarHistorial(
-        $id,
-        'SOFT DELETE',
-        $libro['hash_integridad'],
-        null
-    );
+$datosAnteriores = [
+    'titulo' => $libro['titulo'],
+    'autor' => $libro['autor'],
+    'editorial' => $libro['editorial'],
+    'anio' => $libro['anio'],
+    'isbn' => $libro['isbn']
+];
 
-    return redirect()->to('/libros');
+$db = \Config\Database::connect();
+$db->transStart();
+
+$resultado = $libroModel->update($id, ['deleted_at' => date('Y-m-d H:i:s')]);
+
+if ($resultado === false) {
+    $db->transRollback();
+    return redirect()->back()->withInput()->with('error', 'Error al eliminar el libro.');
+}
+
+$resultadoHistorial = $historialModel->insert([
+    'usuario_id' => session()->get('id_usuario'),
+    'libro_id' => $id,
+    'accion' => 'SOFT_DELETE',
+    'datos_anteriores' => json_encode($datosAnteriores, JSON_UNESCAPED_UNICODE),
+    'datos_nuevos' => null,
+    'hash_anterior' => $libro['hash_integridad'],
+    'hash_nuevo' => null
+]);
+
+if ($resultadoHistorial === false) {
+    $db->transRollback();
+    return redirect()->back()->withInput()->with('error', 'Error al registrar el historial de cambios.');
+}
+
+$db->transCommit();
+
+    return redirect()->to(site_url('libros'))->with('success', 'Libro eliminado correctamente.');
 }
 
 private function registrarHistorial($registroId, $accion, $hashAnterior = null, $hashNuevo = null)
