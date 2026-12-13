@@ -18,3 +18,5 @@ $routes->get('/libros/eliminar/(:num)', 'Libros::eliminar/$1');
 $routes->get('/historial', 'Historial::index');
 
 $routes->get('logout','Login::logout');
+
+$routes->get('/dashboard', 'Dashboard::index');

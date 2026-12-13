@@ -35,7 +35,7 @@ class Login extends BaseController
             ]);
 
 
-             return redirect()->to('/libros');
+             return redirect()->to(site_url('dashboard'));
         }
 
         return redirect()->to('/')->with('error', 'Usuario o contraseña incorrectos');
