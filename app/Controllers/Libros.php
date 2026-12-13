@@ -41,35 +41,60 @@ public function crear()
 public function guardar()
 {
     $libroModel = new LibroModel();
+    $historialModel = new \App\Models\HistorialCambiosModel();
 
-    $titulo = $this->request->getPost('titulo');
-    $autor = $this->request->getPost('autor');
-    $editorial = $this->request->getPost('editorial');
-    $anio = $this->request->getPost('anio');
-    $isbn = $this->request->getPost('isbn');
+    $datoslibro = [
+    'titulo' => $this->request->getPost('titulo'),
+    'autor' => $this->request->getPost('autor'),
+    'editorial' => $this->request->getPost('editorial'),
+    'anio' => $this->request->getPost('anio'),
+    'isbn' => $this->request->getPost('isbn')
+];
 
     // Generamos el hash de integridad
-    $hash = hash('sha256', $titulo . $autor . $editorial . $anio . $isbn);
+    $hash = hash('sha256',
+    $datoslibro['titulo'] .
+    $datoslibro['autor'] .
+    $datoslibro['editorial'] .
+    $datoslibro['anio'] .
+    $datoslibro['isbn']
+);
 
-   $libroModel->save([
-    'titulo' => $titulo,
-    'autor' => $autor,
-    'editorial' => $editorial,
-    'anio' => $anio,
-    'isbn' => $isbn,
-    'hash_integridad' => $hash
-]);
+$datoslibro['hash_integridad'] = $hash;
+
+$db = \Config\Database::connect();
+$db->transStart();
+
+$result = $libroModel->insert($datoslibro);
+
+if ($result === false) {
+    $db->transRollback();
+    return redirect()->back()->withInput()->with('error', 'Error al guardar el libro.');
+}
 
 $idLibro = $libroModel->getInsertID();
 
-$this->registrarHistorial(
-    $idLibro,
-    'INSERT',
-    null,
-    $hash
-);
+$snapshot = $datoslibro;
 
-return redirect()->to('/libros');
+//registro de creacion de libro en historial de cambios
+$resultHistorial = $historialModel->insert([
+    'usuario_id' => session()->get('id_usuario'),
+    'libro_id' => $idLibro,
+    'accion' => 'INSERT',
+    'datos_anteriores' => null,
+    'datos_nuevos' => json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    'hash_anterior' => null,
+    'hash_nuevo' => $hash
+]);
+
+if ($resultHistorial === false) {
+    $db->transRollback();
+    return redirect()->back()->withInput()->with('error', 'Error al registrar el historial de cambios.');
+}
+
+$db->transCommit();
+
+return redirect()->to(site_url('libros'))->with('success', 'Libro guardado correctamente.');
 }
 
 public function editar($id)
@@ -84,36 +109,72 @@ public function editar($id)
 public function actualizar($id)
 {
     $libroModel = new LibroModel();
+    $historialModel = new \App\Models\HistorialCambiosModel();
 
+    //buscar el libro existente
     $libro = $libroModel->find($id);
 
-    $hashAnterior = $libro['hash_integridad'];
+    if (!$libro) {
+        return redirect()->to('/libros')->with('error', 'Libro no encontrado.');
+    }
 
-    $titulo = $this->request->getPost('titulo');
-    $autor = $this->request->getPost('autor');
-    $editorial = $this->request->getPost('editorial');
-    $anio = $this->request->getPost('anio');
-    $isbn = $this->request->getPost('isbn');
+$datosAnteriores = [
+    'titulo' => $libro['titulo'],
+    'autor' => $libro['autor'],
+    'editorial' => $libro['editorial'],
+    'anio' => $libro['anio'],
+    'isbn' => $libro['isbn']
+];
 
-    $hashNuevo = hash('sha256', $titulo . $autor . $editorial . $anio . $isbn);
+$datosNuevos = [
+    'titulo' => $this->request->getPost('titulo'),
+    'autor' => $this->request->getPost('autor'),
+    'editorial' => $this->request->getPost('editorial'),
+    'anio' => $this->request->getPost('anio') ?: null,
+    'isbn' => $this->request->getPost('isbn')
+];
+// Generamos el hash de integridad para los datos nuevos
+$hashAnterior = $libro['hash_integridad'];
 
-    $libroModel->update($id, [
-        'titulo' => $titulo,
-        'autor' => $autor,
-        'editorial' => $editorial,
-        'anio' => $anio,
-        'isbn' => $isbn,
-        'hash_integridad' => $hashNuevo
-    ]);
+$hashNuevo = hash('sha256',
+    $datosNuevos['titulo'] .
+    $datosNuevos['autor'] .
+    $datosNuevos['editorial'] .
+    $datosNuevos['anio'] .
+    $datosNuevos['isbn']
+);
 
-    $this->registrarHistorial(
-        $id,
-        'UPDATE',
-        $hashAnterior,
-        $hashNuevo
-    );
+$datosNuevos['hash_integridad'] = $hashNuevo;
 
-    return redirect()->to('/libros');
+$db = \Config\Database::connect();
+$db->transStart();
+
+//actualizacion del registro del libro
+$resultado = $libroModel->update($id, $datosNuevos);
+
+if ($resultado === false) {
+    $db->transRollback();
+    return redirect()->back()->withInput()->with('error', 'Error al actualizar el libro.');
+}
+
+$resultadoHistorial = $historialModel->insert([
+    'usuario_id' => session()->get('id_usuario'),
+    'libro_id' => $id,
+    'accion' => 'UPDATE',
+    'datos_anteriores' => json_encode($datosAnteriores, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    'datos_nuevos' => json_encode($datosNuevos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    'hash_anterior' => $hashAnterior,
+    'hash_nuevo' => $hashNuevo
+]);
+
+if ($resultadoHistorial === false) {
+    $db->transRollback();
+    return redirect()->back()->withInput()->with('error', 'Error al registrar el historial de cambios.');
+}
+
+$db->transCommit();
+    
+    return redirect()->to(site_url('libros'))->with('success', 'Libro actualizado correctamente.');
 }
 
 public function eliminar($id)

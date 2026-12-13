@@ -43,7 +43,7 @@
 
             <td>
 
-                <a href="<?= site_url("libros/editar/'{$libro['id']}") ?>" class="btn btn-warning btn-sm">Editar</a>
+                <a href="<?= site_url("libros/editar/{$libro['id']}") ?>" class="btn btn-warning btn-sm">Editar</a>
 
                 <a href="<?= site_url("libros/eliminar/{$libro['id']}") ?>" class="btn btn-danger btn-sm" onclick="return confirm('¿Está seguro que desea eliminar este libro?')">Eliminar</a>
 

@@ -2,7 +2,7 @@
 
 <h2 class="mb-4">Editar Libro</h2>
 
-<form action="/libros/actualizar/<?= $libro['id']; ?>" method="post">
+<form action="<?= site_url('libros/actualizar/' . $libro['id'])?>" method="post"><?=  csrf_field() ?>
 
     <div class="mb-3">
         <label class="form-label">Título</label>
@@ -31,7 +31,7 @@
 
     <button type="submit" class="btn btn-primary">Actualizar</button>
 
-    <a href="/libros" class="btn btn-secondary">Cancelar</a>
+    <a href="<?= site_url("libros") ?>" class="btn btn-secondary">Cancelar</a>
 
 </form>
 
