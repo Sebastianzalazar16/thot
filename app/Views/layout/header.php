@@ -4,33 +4,36 @@
 <head>
 
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Biblioteca</title>
+    <title>sistema de gestion bibliografica</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-
 </head>
 
 <body>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
 
-        <span class="text-white me-3">
-            <?= session()->get('nombre'); ?>
-        </span>
-
     <div class="container">
 
-        <a class="navbar-brand" href="/libros">Biblioteca</a>
+    <a class="navbar-brand" href="<?= site_url('libros') ?>">Biblioteca</a>
 
-        <a href="/historial" class="btn btn-secondary">Historial</a>
+    </div class="d-flex align-items-center gap-3">
 
-        <a href="/logout" class="btn btn-danger">Cerrar sesión</a>
+        <div class="text-white">
+            <span><?= esc(session()->get('nombre')) ?></span>
 
+            <small class="d-block text-secundary"><?= esc(ucfirst(session()->get('roll'))) ?></small>
+        </div>
+        <!-- boton de historial -->
+        <a href="<?= site_url('historial') ?>" class="btn btn-outline-light">Historial</a>
+        <!-- boton de cerrar sesion -->
+        <a href="<?= site_url('logout') ?>" class="btn btn-danger">Cerrar sesión</a>
+         
     </div>
 
 </nav>
 
 <div class="container mt-4">
+    
